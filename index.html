@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>LE PENDU — Devine le mot</title>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rubik-Bubbles:wght@400;500;600;700;800;900&display=swap');
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #f3f2e9;
+            color: #263b32;
+            font-family: 'Rubik bubbles', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 25px;
+        }
+
+        .carte {
+            width: 100%;
+            max-width: 760px;
+            background: #fffef9;
+            border: 1px solid #e3e3d7;
+            border-radius: 12px;
+            padding: 55px 45px;
+            text-align: center;
+            box-shadow: 0 15px 45px rgba(38,59,50,0.07);
+        }
+
+        .sur-titre {
+            font-size: 11px;
+            letter-spacing: 4px;
+            font-weight: 800;
+            color: #81947c;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            font-size: clamp(35px, 8vw, 55px);
+            margin: 18px 0;
+            color: #294536;
+        }
+
+        .illustration {
+            font-size: 75px;
+            margin: 25px 0;
+        }
+
+        .barre-fond 
+		{
+            width: 100%;
+            max-width: 350px;
+            height: 5px;
+            background: #e5e9df;
+            margin: 30px auto;
+            overflow: hidden;
+            border-radius: 5px;
+        }
+
+        .barre {
+            height: 100%;
+            width: 0%;
+            background: #789477;
+            animation: charger 2s linear forwards;
+        }
+
+        @keyframes charger {
+            to { width: 100%; }
+        }
+
+        .bas {
+            margin-top: 45px;
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: #a4aa9e;
+            text-transform: uppercase;
+        }
+
+        .pendu {
+            width: 230px;
+            max-width: 100%;
+            margin: 15px auto;
+        }
+
+        .pendu svg {
+            width: 100%;
+            height: auto;
+        }
+
+        .mot {
+            font-size: clamp(20px, 5vw, 30px);
+            letter-spacing: 7px;
+            font-weight: 800;
+            margin: 25px 0;
+            color: #294536;
+            overflow-wrap: anywhere;
+        }
+
+        .informations {
+            color: #7a8178;
+            line-height: 1.8;
+        }
+
+        .form-lettre {
+            margin-top: 25px;
+        }
+
+        .form-lettre input {
+            width: 65px;
+            height: 55px;
+            border: 1px solid #cbd4c5;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 22px;
+            font-family: inherit;
+            color: #294536;
+            text-transform: uppercase;
+        }
+
+        .message {
+            font-size: 19px;
+            font-weight: 800;
+            color: #345b43;
+            margin: 25px 0;
+        }
+
+        .erreur {
+            color: #a34a3d;
+            margin-top: 15px;
+        }
+
+        @media (max-width: 500px) {
+            .carte { padding: 40px 20px; }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="carte">
+
+    {% if not partie_commencee %}
+
+    <!-- ACCUEIL -->
+
+    <div id="accueil">
+        <div class="illustration">😵</div>
+
+        <h1>Le pendu</h1>
+
+        <div class="ligne"></div>
+
+        <p class="description">
+            Devine le mot caché lettre par lettre.
+            <br>
+            Attention à ne pas épuiser tes essais !
+        </p>
+
+        {% if erreur %}
+            <p class="erreur">{{ erreur }}</p>
+        {% endif %}
+
+        <form method="POST" id="startForm" onsubmit="return commencer(event)">
+
+            <input type="hidden" name="action" value="commencer">
+
+            <button class="bouton" type="submit">
+                Jouer
+            </button>
+
+        </form>
+Visto
+
+    </div>
+
+    <!-- CHARGEMENT -->
+
+    <div id="chargement" style="display:none;">
+        <div class="sur-titre">Préparation</div>
+        <h1>À toi de jouer.</h1>
+        <p class="description">La partie va commencer...</p>
+
+        <div class="barre-fond">
+            <div class="barre"></div>
+        </div>
+    </div>
+
+    {% else %}
+
+    <!-- JEU -->
+
+    <div id="jeu">
+
+        <div class="sur-titre">Partie en cours</div>
+
+        <h1>Le pendu</h1>
+
+        <div class="ligne"></div>
+
+        <!-- DESSIN DU PENDU -->
+
+        <div class="pendu">
+            <svg viewBox="-5.5 -1.5 7 7"
+                 xmlns="http://www.w3.org/2000/svg">
+
+                <g fill="none"
+                   stroke="#294536"
+                   stroke-width="0.07"
+                   stroke-linecap="round"
+                   stroke-linejoin="round">
+
+                    {% for trait in traits[:nb_erreurs] %}
+
+                        {% if trait == "cercle" %}
+
+                            <circle cx="-2" cy="2"
+                                    r="0.4"/>
+
+                        {% else %}
+
+                            <line
+                                x1="{{ trait[0][0] }}"
+                                y1="{{ -trait[1][0] }}"
+                                x2="{{ trait[0][1] }}"
+                                y2="{{ -trait[1][1] }}"
+                            />
+
+                        {% endif %}
+
+                    {% endfor %}
+
+                </g>
+            </svg>
+        </div>
+
+        <!-- MOT À DEVINER -->
+
+        <div class="mot">
+            {{ tableau | join(" ") }}
+        </div>
+
+        <!-- INFORMATIONS -->
+
+        <div class="informations">
+            <p>Essais restants : <strong>{{ essais_restants }}</strong></p>
+
+            <p>
+                Lettres fausses :
+                <strong>
+                    {{ lettres_fausses | join(", ") if lettres_fausses else "Aucune" }}
+                </strong>
+            </p>
+        </div>
+
+        <!-- PROPOSER UNE LETTRE -->
+
+        {% if not partie_terminee %}
+
+        <form method="POST" class="form-lettre">
+            <input
+                type="text"
+                name="lettre"
+                maxlength="1"
+                pattern="[A-Za-zÀ-ÿ]"
+                placeholder="?"
+                autocomplete="off"
+                required
+                autofocus
+            >
+
+            <br>
+
+            <button class="bouton"
+                    type="submit"
+                    name="action"
+                    value="proposer">
+                Valider
+            </button>
+        </form>
+
+        {% else %}
+
+        <!-- FIN DE PARTIE -->
+
+        {% if resultat == "gagne" %}
+
+            <div class="message">Bravo, tu as gagné !</div>
+
+        {% else %}
+
+            <div class="message" style="color:#a34a3d;">
+                Perdu ! Le mot était {{ mot }}.
+            </div>
+
+        {% endif %}
+
+        <form method="POST">
+            <button class="bouton"
+                    type="submit"
+                    name="action"
+                    value="commencer">
+                Rejouer
+            </button>
+        </form>
+
+        {% endif %}
+
+    </div>
+
+    {% endif %}
+
+    <div class="bas">LE PENDU — ÉDITION CLASSIQUE</div>
+
+</div>
+
+<script>
+    function commencer(event) {
+        event.preventDefault();
+
+        document.getElementById("accueil").style.display = "none";
+        document.getElementById("chargement").style.display = "block";
+
+        setTimeout(function() {
+            document.getElementById("startForm").submit();
+        }, 2000);
+
+        return false;
+    }
+</script>
+
+</body>
+</html>
